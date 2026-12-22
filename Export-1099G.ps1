@@ -1,7 +1,10 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-# Set the default folder containing your 2026 Form 1099-G PDFs.
-param([Parameter(Position = 0)][string] $Directory = 'C:\Tax Forms')
+# Configure the PDF input folder and the CSV output folder.
+param(
+    [Parameter(Position = 0)][string] $Directory = 'C:\Tax Forms',
+    [string] $OutputDirectory = $Directory
+)
 
 $ErrorActionPreference = 'Stop'
 $headers = 'Customer_ID', 'Amount', 'SSN', 'Name', 'Address', 'CityStateZip'
@@ -179,6 +182,9 @@ function Invoke-1099GExport {
         if ([string]::IsNullOrWhiteSpace($Directory)) {
             throw 'Set the Directory value at the top of the script or pass -Directory.'
         }
+        if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
+            throw 'Set the OutputDirectory value at the top of the script or pass -OutputDirectory.'
+        }
         $folder = Get-Item -LiteralPath $Directory
         if ($folder -isnot [IO.DirectoryInfo]) {
             throw "Expected a folder path: $Directory"
@@ -196,8 +202,10 @@ function Invoke-1099GExport {
             [void] [Reflection.Assembly]::LoadFrom($assembly.FullName)
         }
 
-        $outputPath = Join-Path $folder.FullName '2026-1099g.csv'
-        $candidatePath = Join-Path $folder.FullName ".2026-1099g-$([guid]::NewGuid().ToString('N')).tmp"
+        $outputFolderPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+        $outputFolder = [IO.Directory]::CreateDirectory($outputFolderPath)
+        $outputPath = Join-Path $outputFolder.FullName '2026-1099g.csv'
+        $candidatePath = Join-Path $outputFolder.FullName ".2026-1099g-$([guid]::NewGuid().ToString('N')).tmp"
         $stream = [IO.File]::Open($candidatePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
         $temporaryPath = $candidatePath
         $total = 0
