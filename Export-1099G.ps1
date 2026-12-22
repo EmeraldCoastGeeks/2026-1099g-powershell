@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([Parameter(Position = 0)][string] $Directory)
+# Set the default folder containing your 2026 Form 1099-G PDFs.
+param([Parameter(Position = 0)][string] $Directory = 'C:\Tax Forms')
 
 $ErrorActionPreference = 'Stop'
 $headers = 'Customer_ID', 'Amount', 'SSN', 'Name', 'Address', 'CityStateZip'
@@ -18,33 +19,6 @@ $fieldBoxes = [ordered]@{
     'f2_18[0]' = @(230.4, 576, 295.2, 590.1) # Recipient postal code
     'f2_19[0]' = @(50.4, 552, 295.2, 566.1) # Account number
     'f2_28[0]' = @(403.2, 588, 495.8, 600.1) # Box 10 family leave benefits
-}
-
-function Select-InputDirectory {
-    $prompt = 'Enter the folder containing your 2026 Form 1099-G PDFs'
-    if (!$IsWindows -or [Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
-        return Read-Host $prompt
-    }
-
-    try {
-        Add-Type -AssemblyName System.Windows.Forms
-        $picker = [Windows.Forms.FolderBrowserDialog]::new()
-    }
-    catch {
-        return Read-Host $prompt
-    }
-
-    try {
-        $picker.Description = 'Select the folder containing your 2026 Form 1099-G PDFs'
-        $picker.UseDescriptionForTitle = $true
-        $picker.ShowNewFolderButton = $false
-        if ($picker.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {
-            return $picker.SelectedPath
-        }
-    }
-    finally {
-        $picker.Dispose()
-    }
 }
 
 function Get-CopyBFields($Fields, [bool] $InCopyB = $false) {
@@ -203,10 +177,7 @@ function Invoke-1099GExport {
     $currentPdf = $null
     try {
         if ([string]::IsNullOrWhiteSpace($Directory)) {
-            $Directory = Select-InputDirectory
-            if ([string]::IsNullOrWhiteSpace($Directory)) {
-                return 0
-            }
+            throw 'Set the Directory value at the top of the script or pass -Directory.'
         }
         $folder = Get-Item -LiteralPath $Directory
         if ($folder -isnot [IO.DirectoryInfo]) {
